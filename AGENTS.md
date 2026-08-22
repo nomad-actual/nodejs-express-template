@@ -36,7 +36,7 @@ There is **no test framework and no linter configured**. To verify changes:
 
 - `src/main.ts` — entrypoint. Starts DB, health server, app server; handles SIGINT/SIGTERM graceful shutdown. Imports `reflect-metadata` (required before any TypeORM usage).
 - `src/server/app.server.ts` — app express instance, JSON parsing, pino-http request logging, route registration.
-- `src/server/health.server.ts` — separate express instance for `/health`.
+- `src/server/health.server.ts` — separate express instance for `/health` (constant OK, does not check the DB).
 - `src/routes/` — route files (`auth.routes.ts`, `user.routes.ts`) + shared zod schemas/types in `src/routes/types.ts`.
 - `src/server/middleware/` — `auth.middleware.ts` (JWT HS384 verify, hydrates `req.context`), `rbac.middleware.ts` (role scoring; **not applied to any route yet**), `validation.middleware.ts` (zod parse of body/params/query).
 - `src/server/db/` — `database.ts` (start/stop/testWrite), `legacy/legacy.db.ts` (DataSource singleton), `legacy/entities/` (TypeORM entities), `legacy/migrations/` (initial schema migration), `db.logger.ts` (pino adapter implementing TypeORM's `Logger`).
@@ -47,7 +47,7 @@ There is **no test framework and no linter configured**. To verify changes:
 
 All config comes from environment variables via `loadConfig()` in `src/utils/config.ts` (the only other `process.env` read is the unused `isProd()` helper in `system.utils.ts`). Variables: `APP_SERVER_HOST/PORT`, `HEALTH_SERVER_HOST/PORT`, `GRACEFUL_SHUTDOWN_MS`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_AUDIENCE`. Legacy DB connection values are currently hardcoded in `buildLegacyDbConfig()` (`./databases/lol-legacy.sqlite` locally).
 
-`isLocal()` (NODE_ENV of `development` or `local`) selects the `better-sqlite3` driver; anything else uses `mysql`.
+`isLocal()` (NODE_ENV of `development` or `local`) selects the `better-sqlite3` driver; anything else uses `mysql`. Anything non-local (e.g. unset `NODE_ENV`) tries `mysql` with the placeholder creds in `buildLegacyDbConfig()` and fails startup — keep `NODE_ENV=development` locally.
 
 ## Conventions & Gotchas
 
@@ -57,6 +57,10 @@ All config comes from environment variables via `loadConfig()` in `src/utils/con
 - **Strict tsconfig**: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noUnusedLocals`, `noUnusedParameters`, `noImplicitOverride`. Use `!` definite assignment on entity fields.
 - **No decorators**: TypeORM entities use `EntitySchema` (see `src/server/db/legacy/entities/User.entity.ts`) because Node's type stripping/transform modes do not support legacy decorators. Keep `reflect-metadata` imported at startup (TypeORM internals still use it).
 - **Logging**: use the shared pino logger (`src/utils/logger.ts`); never `console.log` in server code. Auth headers are redacted automatically.
+- **Logging errors**: pass errors as `{ err: e }` — pino's `stdSerializers.err` only applies to the `err` key; `{ error: e }` logs an object with no message/stack.
+- **Route order**: register static routes before parameterized ones (`/:id` shadows anything registered after it — see `user.routes.ts`).
+- **Validation**: `validate()` discards zod parse output, so `.transform()`/`.default()` never reach handlers — keep schemas pure validation until that is fixed.
+- **Auth is a stub**: login/refresh/logout return fixed responses (login always 401, logout 204) — `user`/`session` are `null` placeholders. Real auth is a README todo, not a bug to fix.
 - **`.env` is gitignored and contains secrets** — never read, print, or commit it. `.env.example` lists the variables.
 - **Native modules**: `argon2` and `better-sqlite3` compile against the Node version; if `node -v` changes, run `npm rebuild`.
 - **`databases/` is gitignored** local sqlite data. **`dist/`** is a stale artifact of the removed build step — nothing emits to it anymore; it is safe to delete.
@@ -64,6 +68,8 @@ All config comes from environment variables via `loadConfig()` in `src/utils/con
 ## Database Bootstrapping
 
 `synchronize` is `false`; the schema is created by the initial migration in `src/server/db/legacy/migrations/` (`migrationsRun: true` applies pending migrations on `initialize()`). A fresh clone has no `databases/` directory — `startDbs()` creates it locally before opening the sqlite file. `testWrite()` runs its check inside a transaction and rolls back, so it does not grow the table.
+
+To change the schema: add a migration file to `src/server/db/legacy/migrations/` (timestamped name, `MigrationInterface` with `up`/`down`) and register the class in the `migrations: []` array in `src/server/db/legacy/legacy.db.ts` — unregistered migrations never run.
 
 ## Version Notes (as of 2026-08)
 
