@@ -1,16 +1,33 @@
-import { Entity, PrimaryGeneratedColumn, Column } from "typeorm"
+import { EntitySchema } from "typeorm"
 
-@Entity('users')
+// EntitySchema (not decorators) so the service runs under Node type stripping
+// (amaro's transform mode does not support legacy decorators)
 export class User {
-    @PrimaryGeneratedColumn('uuid')
     id!: string
-
-    @Column()
     firstName!: string
-
-    @Column()
     lastName!: string
-
-    @Column()
     isActive!: boolean
 }
+
+export const UserEntitySchema = new EntitySchema<User>({
+    name: 'User',
+    target: User,
+    tableName: 'users',
+    columns: {
+        id: {
+            type: 'varchar',
+            length: '36',
+            primary: true,
+            generated: 'uuid',
+        },
+        firstName: {
+            type: 'varchar',
+        },
+        lastName: {
+            type: 'varchar',
+        },
+        isActive: {
+            type: 'boolean',
+        },
+    },
+})

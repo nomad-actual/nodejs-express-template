@@ -1,8 +1,9 @@
 import { DataSource } from "typeorm"
-import { loadConfig, isLocal } from "../../../utils/config.js"
-import logger from "../../../utils/logger.js"
-import { PinoTypeOrmLogger } from "../db.logger.js"
-import { User } from "./entities/User.entity.js"
+import { loadConfig, isLocal } from "../../../utils/config.ts"
+import logger from "../../../utils/logger.ts"
+import { PinoTypeOrmLogger } from "../db.logger.ts"
+import { UserEntitySchema } from "./entities/User.entity.ts"
+import { CreateUsersTable1787400000000 } from "./migrations/1787400000000-CreateUsersTable.ts"
 
 let legacyDbDataSource: DataSource
 
@@ -12,13 +13,14 @@ export function getLegacyDb() {
 
         legacyDbDataSource = new DataSource({
             ...legacy,
-            type: isLocal() ? 'sqlite' : 'mysql',
+            type: isLocal() ? 'better-sqlite3' : 'mysql',
             synchronize: false,
             logging: true,
             logger: new PinoTypeOrmLogger(logger),
-            entities: [User],
+            entities: [UserEntitySchema],
             subscribers: [],
-            migrations: [],
+            migrations: [CreateUsersTable1787400000000],
+            migrationsRun: true,
         })
     }
 

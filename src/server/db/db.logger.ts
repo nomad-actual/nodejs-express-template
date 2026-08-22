@@ -14,7 +14,7 @@ export class PinoTypeOrmLogger implements Logger {
 
     logQueryError(error: string | Error, query: string, parameters?: any[]) {
         // parameters not allowed?
-        this._pinoLogger.error({ error, parameters }, `Query failed: ${query}`)
+        this._pinoLogger.error({ err: error, parameters }, `Query failed: ${query}`)
     }
 
     logQuerySlow(time: number, query: string, parameters?: any[]) {

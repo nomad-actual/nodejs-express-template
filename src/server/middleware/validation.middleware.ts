@@ -1,7 +1,7 @@
 import * as z from 'zod/v4'
 import { ZodError } from 'zod/v4'
 
-import logger from '../../utils/logger.js'
+import logger from '../../utils/logger.ts'
 
 export function validate(toCheck: {
     body?: z.ZodObject<any>
@@ -21,7 +21,8 @@ export function validate(toCheck: {
                 // Return formatted Zod validation errors
 
                 const errors = error.issues
-                logger.error({ errors }, `Invalid request: ${error.message}`)
+                // client-caused: warn, not error
+                logger.warn({ errors }, `Invalid request: ${error.message}`)
 
                 return res.status(400).send({
                     success: false,

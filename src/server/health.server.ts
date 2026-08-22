@@ -1,7 +1,7 @@
 import express from 'express';
 import { Server } from 'http';
-import type { HttpServerConfig } from '../utils/config.js';
-import logger from '../utils/logger.js';
+import type { HttpServerConfig } from '../utils/config.ts';
+import logger from '../utils/logger.ts';
 
 
 const healthApp = express();
@@ -17,7 +17,7 @@ export async function startHealthServer(config: HttpServerConfig) {
 
         healthInstance = healthApp.listen(config.port, config.host, (err?: Error) => {
             if (err) {
-                logger.error({ error: err }, 'Error Starting Health HTTP Server')
+                logger.error({ err }, 'Error Starting Health HTTP Server')
                 rej(err)
                 return
             }
@@ -37,7 +37,7 @@ export async function stopHealthServer() {
     return new Promise<void>((res, rej) => {
         healthInstance.close((err?: Error) => {
             if (err) {
-                logger.error({ error: err }, 'Error shutting down Health HTTP Server')
+                logger.error({ err }, 'Error shutting down Health HTTP Server')
                 return rej(err)
             }
 

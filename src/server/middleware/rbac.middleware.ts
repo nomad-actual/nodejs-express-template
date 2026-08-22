@@ -1,4 +1,4 @@
-import logger from '../../utils/logger.js'
+import logger from '../../utils/logger.ts'
 import type { Request } from 'express'
 
 // todo export
@@ -36,7 +36,7 @@ export function checkPermissions(requiredMinRole: string) {
 
             next()
         } catch (e: any) {
-            logger.warn({ error: e }, `Token verification issue (${e.message})`)
+            logger.warn({ err: e }, `Token verification issue (${e.message})`)
             res.status(403).send('Not authorized')
         }
     }

@@ -1,11 +1,12 @@
 import jwt from 'jsonwebtoken'
 
-import logger from '../../utils/logger.js'
-import { loadConfig } from '../../utils/config.js'
+import logger from '../../utils/logger.ts'
+import { loadConfig } from '../../utils/config.ts'
 
 // hydrate the request from auth to req.context
 export default function isAllowed(req: any, res: any, next: Function) {
-    const token = req.headers.authorization || ''
+    const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || '')
+    const token = match?.[1]
     if (!token) {
         return res.status(401).send('Unauthorized')
     }
@@ -30,7 +31,7 @@ export default function isAllowed(req: any, res: any, next: Function) {
 
         next()
     } catch (e: any) {
-        logger.warn({ error: e }, `Token verification issue (${e.message})`)
+        logger.warn({ err: e }, `Token verification issue (${e.message})`)
         res.status(401).send('Unauthorized')
     }
 } 

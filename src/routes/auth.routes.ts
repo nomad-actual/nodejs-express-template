@@ -1,10 +1,10 @@
 import express from 'express';
 import jwt from 'jsonwebtoken'
 
-import { loadConfig } from '../utils/config.js';
-import { validate } from '../server/middleware/validation.middleware.js';
-import { type LoginPayloadRequest, LoginPayloadRequestSchema } from './types.js';
-import { type SessionModel as RefreshTokenModel, type UserModel, type UserSession as UserPayload } from '../types/types.js';
+import { loadConfig } from '../utils/config.ts';
+import { validate } from '../server/middleware/validation.middleware.ts';
+import { type LoginPayloadRequest, LoginPayloadRequestSchema } from './types.ts';
+import { type UserModel, type UserSession as UserPayload } from '../types/types.ts';
 
 const router = express.Router();
 const c = loadConfig()
@@ -12,12 +12,9 @@ const c = loadConfig()
 function createAndSaveSession(u: UserModel) {
     const jwtId = crypto.randomUUID();
 
-    const session: RefreshTokenModel = {
-        userId: u.userId,
-        jwtId,
-        createdAt: new Date(),
-        lastUsed: null
-    }
+    // session persistence is a stub until a session store is wired up
+    // const session: RefreshTokenModel = { userId: u.userId, jwtId, createdAt: new Date(), lastUsed: null }
+    // db.saveRefreshToken(u.userId, session)
 
     const userPayload: UserPayload = {
         userId: u.userId,
@@ -25,9 +22,6 @@ function createAndSaveSession(u: UserModel) {
         role: u.role.toString(),
 
     }
-
-    // db.saveRefreshToken(u.userId, session)
-    console.log(session)
 
     return {
         token: jwt.sign(userPayload, c.jwtSecret, {
@@ -80,9 +74,10 @@ router.post('/refresh', async (_req, res) => {
     return res.status(200).send(response)
 })
 
-router.post('/logout', async (_req, _res) => {
+router.post('/logout', async (_req, res) => {
     // use token/user/deviceid, look up, delete session(s)
-
+    // stub: no server-side session store yet, so nothing to revoke
+    return res.status(204).end()
 })
 
 export default router
