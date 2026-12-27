@@ -12,13 +12,17 @@ database (better-sqlite3 locally, mysql elsewhere).
 ## Quickstart
 
 ```bash
-yarn install              # Yarn 4.19.0 via corepack; native modules: argon2, better-sqlite3
+corepack enable           # once: enables the pinned yarn@4.19.0 shim
+yarn install              # native modules: argon2, better-sqlite3
 cp .env.example .env      # start scripts require a .env at the repo root
 yarn start:native         # run src/main.ts directly (Node >= 24)
 ```
 
 - App server (default `localhost:3000`) — API routes under `/v1/*`
-- Health server (default `localhost:3001`) — `GET /health`
+- Health server (default `localhost:3001`) — `GET /health` (constant `OK`; does not check the database)
+
+`yarn typecheck` is the verification gate (strict `tsc --noEmit`).
+There is no build/emit step. `yarn test` is a placeholder that exits 1.
 
 ## Docker
 
@@ -29,10 +33,9 @@ docker run --rm -p 3000:3000 -p 3001:3001 --env-file .env nodejs-template
 
 The image sets `NODE_ENV=development` (better-sqlite3) and binds both
 servers to `0.0.0.0`. Pass `JWT_SECRET` and `JWT_REFRESH_SECRET` at
-runtime. No secrets are baked into the image.
-
-`yarn typecheck` is the verification gate (strict `tsc --noEmit`).
-There is no build/emit step.
+runtime. No secrets are baked into the image. The container runs with
+`--rm` and no volume, so the sqlite data in `./databases` is lost on
+each run.
 
 Architecture, conventions, and gotchas live in `AGENTS.md`.
 
@@ -42,7 +45,7 @@ Architecture, conventions, and gotchas live in `AGENTS.md`.
 - [x] TypeORM legacy database with initial migration
 - [ ] openapi docs (deps are installed but nothing is wired up yet)
 - [ ] real authentication (login/refresh/logout are stubs — login always 401s)
-- [ ] Mongodb
+- [ ] MongoDB
 
 ## Known issues
 
