@@ -12,15 +12,26 @@ database (better-sqlite3 locally, mysql elsewhere).
 ## Quickstart
 
 ```bash
-npm install               # native modules: argon2, better-sqlite3
+yarn install              # Yarn 4.19.0 via corepack; native modules: argon2, better-sqlite3
 cp .env.example .env      # start scripts require a .env at the repo root
-npm run start:native      # run src/main.ts directly (Node >= 24)
+yarn start:native         # run src/main.ts directly (Node >= 24)
 ```
 
 - App server (default `localhost:3000`) — API routes under `/v1/*`
 - Health server (default `localhost:3001`) — `GET /health`
 
-`npm run typecheck` is the verification gate (strict `tsc --noEmit`).
+## Docker
+
+```bash
+docker build -t nodejs-template .
+docker run --rm -p 3000:3000 -p 3001:3001 --env-file .env nodejs-template
+```
+
+The image sets `NODE_ENV=development` (better-sqlite3) and binds both
+servers to `0.0.0.0`. Pass `JWT_SECRET` and `JWT_REFRESH_SECRET` at
+runtime. No secrets are baked into the image.
+
+`yarn typecheck` is the verification gate (strict `tsc --noEmit`).
 There is no build/emit step.
 
 Architecture, conventions, and gotchas live in `AGENTS.md`.
@@ -50,4 +61,4 @@ Architecture, conventions, and gotchas live in `AGENTS.md`.
 - Dead code: `rbac.middleware.ts` is never applied; `zod-to-openapi` and
   `express-openapi-validator` are in deps but imported nowhere;
   `toSha256Base64` (returns hex) and `isProd` are unused.
-- No tests, linter, CI, Dockerfile, or `.nvmrc`.
+- No tests, linter, CI, or `.nvmrc`.

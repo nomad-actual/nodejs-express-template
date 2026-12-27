@@ -14,10 +14,12 @@ Stack: Express 5, TypeORM 1.x, Zod 4, pino / pino-http, jsonwebtoken, argon2, be
 ## Commands
 
 ```bash
-npm install              # install dependencies (native modules: argon2, better-sqlite3)
-npm run start:native     # dev: run TypeScript directly via Node type stripping
-npm run typecheck        # strict TypeScript check (tsc --noEmit), no emit
+yarn install             # install dependencies (native modules: argon2, better-sqlite3)
+yarn start:native        # dev: run TypeScript directly via Node type stripping
+yarn typecheck           # strict TypeScript check (tsc --noEmit), no emit
 ```
+
+Package manager is Yarn 4.19.0 (pinned via `packageManager` in `package.json`, managed by corepack). `.yarnrc.yml` is copied from vitrine: `enableScripts: false`, `nodeLinker: node-modules`, `npmMinimalAgeGate: 1`. Native modules load from prebuilds shipped in their tarballs, so disabled install scripts do not break them.
 
 There is **no build/emit step** — the service runs TS source directly. `dist/` is not produced.
 
@@ -25,7 +27,7 @@ Both start scripts require a `.env` file in the repo root (passed via `--env-fil
 
 There is **no test framework and no linter configured**. To verify changes:
 
-1. `npm run typecheck` must pass clean (strict TypeScript).
+1. `yarn typecheck` must pass clean (strict TypeScript).
 2. Start the server and check endpoints:
    - `curl localhost:3001/health` → `200 OK`
    - `curl localhost:3000/v1/users/hello` → `401` (auth middleware runs; no valid token)
@@ -62,7 +64,7 @@ All config comes from environment variables via `loadConfig()` in `src/utils/con
 - **Validation**: `validate()` discards zod parse output, so `.transform()`/`.default()` never reach handlers — keep schemas pure validation until that is fixed.
 - **Auth is a stub**: login/refresh/logout return fixed responses (login always 401, logout 204) — `user`/`session` are `null` placeholders. Real auth is a README todo, not a bug to fix.
 - **`.env` is gitignored and contains secrets** — never read, print, or commit it. `.env.example` lists the variables.
-- **Native modules**: `argon2` and `better-sqlite3` compile against the Node version; if `node -v` changes, run `npm rebuild`.
+- **Native modules**: `argon2` and `better-sqlite3` load from prebuilds shipped in their tarballs; install scripts are disabled via `.yarnrc.yml`, so no native build runs. If `node -v` changes and no prebuild matches, reinstall with `yarn install`.
 - **`databases/` is gitignored** local sqlite data. **`dist/`** is a stale artifact of the removed build step — nothing emits to it anymore; it is safe to delete.
 
 ## Database Bootstrapping
@@ -73,7 +75,7 @@ To change the schema: add a migration file to `src/server/db/legacy/migrations/`
 
 ## Version Notes (as of 2026-08)
 
-- **Node >= 24 is the minimum** (`engines.node` in `package.json`) — do not lower it. Run as close to TypeScript native as possible: prefer code Node executes directly via type stripping (`npm run start:native`) over transpile runtimes (no tsx/ts-node), and avoid TS features that need more than type stripping (enums, namespaces, parameter properties) unless unavoidable.
-- TypeScript 7.x (native compiler) is the typechecker; `npm run typecheck` is `tsc --noEmit`. There is no transpile/emit step.
-- `better-sqlite3` is capped at 12.x because `typeorm@1.x` declares a `better-sqlite3@^12` peer dependency.
+- **Node >= 24 is the minimum** (`engines.node` in `package.json`) — do not lower it. Run as close to TypeScript native as possible: prefer code Node executes directly via type stripping (`yarn start:native`) over transpile runtimes (no tsx/ts-node), and avoid TS features that need more than type stripping (enums, namespaces, parameter properties) unless unavoidable.
+- TypeScript 7.x (native compiler) is the typechecker; `yarn typecheck` is `tsc --noEmit`. There is no transpile/emit step.
+- `typeorm@1.1.4` declares a `better-sqlite3@^12 || ^13` peer dependency. The project uses `better-sqlite3@^13`.
 - Express 5: async route errors propagate to the error handler automatically (no per-route try/catch needed for async handlers).
